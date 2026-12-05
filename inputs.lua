@@ -1,8 +1,8 @@
 ---@enum InputAction
 local Inputs = {
-    ROLE = "role",
+    ROLL = "roll",
     MOVE = "move",
-    INVENTORY = "inv",
+    USE = "use",
 }
 
 return Inputs
