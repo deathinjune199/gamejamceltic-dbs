@@ -1,0 +1,66 @@
+local Inventory = require("inventory")
+
+local ObjectsType = Inventory.ObjectsType
+
+---@type Object[]
+local Clues = {
+    {
+        id = "drakah_spear",
+        type = ObjectsType.OBJECT,
+        name = "Lance de Drakah",
+        description = "La lance de Drakah. La finition reflète un grand talent pour le travail du bois, "
+            .. "la pointe est en bois de renne et est attachée à l'aide de brai de bouleau. "
+            .. "La hampe est cassée, on dirait qu'il s'est battu…",
+        image = "assets/lance.png",
+    },
+    {
+        id = "marked_stone",
+        type = ObjectsType.PAINTING,
+        name = "Grosse pierre irremarquable",
+        description = "Une grosse pierre irremarquable si ce n'est pour la flèche fraîchement tracée "
+            .. "au charbon de bois qui figure dessus, sans doute un signe de Drakah.",
+        image = "assets/grosse_pierre.png",
+    },
+    {
+        id = "claw_marks",
+        type = ObjectsType.TRACE,
+        name = "Traces de griffes sur le sol",
+        description = "Des traces de griffes sur le sol ainsi que des bouts de pelage "
+            .. "provenant vraisemblablement d'un ours.",
+        image = "assets/griffes.png",
+    },
+    {
+        id = "bloody_knife",
+        type = ObjectsType.OBJECT,
+        name = "Un coutelas ensanglanté",
+        description = "Un coutelas en os, le sang est encore frais, impossible de savoir "
+            .. "si c'est celui de son propriétaire ou d'un agresseur éventuel.",
+        image = "assets/coutelas.png",
+    },
+    {
+        id = "blood_stain",
+        type = ObjectsType.TRACE,
+        name = "Une tache de sang",
+        description = "Une tache de sang sur la pierre froide de la grotte, poisseux, "
+            .. "la couleur encore claire indique qu'il est frais.",
+        image = "assets/sang.png",
+    },
+    {
+        id = "torn_necklace",
+        type = ObjectsType.OBJECT,
+        name = "Collier arraché",
+        description = "Un collier de dents cassé, certaines semblent être des canines de prédateurs, "
+            .. "d'autres plus petites font penser à celles d'humains.",
+        image = "assets/collier.png",
+    },
+    {
+        id = "severed_finger",
+        type = ObjectsType.OBJECT,
+        name = "Doigt sectionné",
+        description = "Un doigt sectionné, le pouce, probablement, ou un index bien dodu, "
+            .. "vous vous léchez les babines, non … continuons.",
+        image = "assets/doigt.png",
+    },
+}
+
+return Clues
