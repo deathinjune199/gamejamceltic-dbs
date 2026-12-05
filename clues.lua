@@ -18,7 +18,7 @@ local Clues = {
         type = ObjectsType.PAINTING,
         name = "Grosse pierre irremarquable",
         description = "Une grosse pierre irremarquable si ce n'est pour la flèche fraîchement tracée "
-            .. "au charbon de bois qui figure dessus, sans doute un signe de Drakah.",
+            .. "au charbon de bois qui figure dessus.",
         image = "assets/grosse_pierre.png",
     },
     {
@@ -34,7 +34,8 @@ local Clues = {
         type = ObjectsType.OBJECT,
         name = "Un coutelas ensanglanté",
         description = "Un coutelas en os, le sang est encore frais, impossible de savoir "
-            .. "si c'est celui de son propriétaire ou d'un agresseur éventuel.",
+            .. "si c'est celui de son propriétaire ou d'un agresseur éventuel, "
+            .. "la finition est grossière, la lame mal entretenue.",
         image = "assets/coutelas.png",
     },
     {
@@ -58,8 +59,18 @@ local Clues = {
         type = ObjectsType.OBJECT,
         name = "Doigt sectionné",
         description = "Un doigt sectionné, le pouce, probablement, ou un index bien dodu, "
-            .. "vous vous léchez les babines, non … continuons.",
+            .. "vous vous léchez les babines, non … continuons... "
+            .. "Bizarre d'ailleurs qu'il soit coupé aussi net.",
         image = "assets/doigt.png",
+    },
+    {
+        id = "bear_tracks",
+        type = ObjectsType.TRACE,
+        name = "Traces de pas d'ours",
+        description = "Des traces de pas d'ours, de toute évidence adulte, "
+            .. "c'est probablement l'hôte de cette caverne, "
+            .. "elles ont néanmoins l'air assez anciennes.",
+        image = "assets/pas_ours.png",
     },
 }
 

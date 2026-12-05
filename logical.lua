@@ -46,12 +46,10 @@ local function move(input)
     elseif direction == "down" and canMove(posX, posY + 1) then
         posY = posY + 1
     else
-        roll = roll + 1
-        torch = torch + 1
+        return {posX, posY, torch}
     end
     if (map[posY][posX] == 1) then
         roll = roll - 1
-        torch = torch - 1
     end
     return {posX, posY, torch}
 end
@@ -76,6 +74,11 @@ function export.logical(input)
         return move(input)
 
     end
+end
+
+---@return integer
+function export.getRoll()
+    return roll
 end
 
 --- init the game logic
