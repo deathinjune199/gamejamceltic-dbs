@@ -6,6 +6,7 @@ local Inventory = require("inventory")
 local TorchDisplay = require("torch_display")
 local Clues = require("clues")
 local WorldClues = require("world_clues")
+local Items = require("items")
 
 local GAME_WIDTH = 320
 local GAME_HEIGHT = 180
@@ -32,6 +33,54 @@ local FACING_ANGLES = {
 local canvas
 local playerImage
 local diceImages = {}
+local hornSound
+local ambientSound
+
+local AMBIENT_VOLUME = 0.4
+local slashSound
+local screamSound
+
+local TRAP_DEATH_TEXT = "Après quelques mètres dans l'étroit couloir, vous vous arrêtez net. "
+    .. "Votre respiration est courte, sifflante. Vous baissez les yeux pour mener l'enquête : "
+    .. "une lance est plantée dans votre sternum.\n\n"
+    .. "Étrange. Vous ne vous souveniez pas qu'elle était là.\n\n"
+    .. "Votre dernier souvenir : un homme nu, accroupi à vos pieds, qui les grignote tranquillement "
+    .. "pendant que vous sombrez dans les abysses…\n\n"
+    .. "Game over."
+local SCREAM_DELAY = 0.4
+local screamTimer = 0
+local deathText = nil
+
+local INTRO_TEXT = "Ce matin, à l'aube, Drakah est parti chasser.\n\n"
+    .. "Il n'est jamais revenu.\n\n"
+    .. "Drakah, c'est le meilleur tailleur de lances du clan. Un peu fier, un peu têtu, "
+    .. "mais on l'aime bien quand même. Ses traces mènent à la grotte de la colline, "
+    .. "celle où personne ne va. Celle d'où, parfois, les gens ne reviennent pas.\n\n"
+    .. "Le chef vous tend une torche et un peu de graisse. « Pas de quoi y passer la nuit », "
+    .. "grogne-t-il. « Économise-la. »\n\n"
+    .. "Et, détail inquiétant : la corne du clan a disparu, elle aussi. Sans elle, "
+    .. "impossible d'appeler Drakah. Et s'il se cache, il ne sortira pour personne d'autre.\n\n"
+    .. "Vous allumez la torche. Vous entrez."
+local introActive = true
+local endDelay = 0
+
+local FOUND_LIGHT_THRESHOLD = 25
+local WIN_DELAY = 2
+
+local FOUND_TOO_LATE_TEXT = "Vous avez trouvé Drakah !\n\n"
+    .. "Fou de joie, vous sautillez sur place et enchaînez le dernier pas de danse à la mode chez les Cro-Magnon.\n\n"
+    .. "La fête est de courte durée. Votre torche crépite, faiblit… Il ne vous reste plus assez de graisse "
+    .. "pour refaire le chemin en sens inverse.\n\n"
+    .. "Vous voilà coincés tous les deux, dans le noir, au fond de la grotte.\n\n"
+    .. "Espérons que les prochains secours seront plus malins.\n\n"
+    .. "Fin."
+
+local WIN_TEXT = "Vous avez trouvé Drakah !\n\n"
+    .. "Il est sain et sauf, à un pouce près.\n\n"
+    .. "Main dans la main (enfin, quatre doigts dans la main), vous quittez cette terrible grotte. "
+    .. "Si petite, et pourtant remplie de babioles étonnamment riches en informations contextuelles.\n\n"
+    .. "Fin."
+local deathFonts = {}
 local rollingImage
 local rollingQuads = {}
 
@@ -42,7 +91,17 @@ local rollFrameTimer = 0
 local rollFrame = 1
 local mapX, mapY = 0, 0
 
-local player = { x = Map.startX, y = Map.startY, angle = FACING_ANGLES.up }
+local player = { x = Map.startX, y = Map.startY, angle = FACING_ANGLES.up, facing = "up" }
+
+local DIRECTION_OFFSETS = {
+    up = { 0, -1 },
+    down = { 0, 1 },
+    left = { -1, 0 },
+    right = { 1, 0 },
+}
+
+local drakah = nil
+local drakahImage
 local torch = TORCH_MAX
 local lastRoll = nil
 local gameOver = false
@@ -85,6 +144,67 @@ local function showMessage(text)
     messageTimer = MESSAGE_DURATION
 end
 
+local function isInRect(rect, x, y)
+    return rect and x >= rect[1] and x <= rect[3] and y >= rect[2] and y <= rect[4]
+end
+
+local function endGame(text, delay)
+    gameOver = true
+    deathText = text
+    endDelay = delay
+    Inventory.isOpen = false
+end
+
+local function isWalkable(x, y)
+    local row = Map.data[y]
+    return row ~= nil and row[x] ~= nil and row[x] ~= 0
+end
+
+local function spawnDrakah()
+    local order = { player.facing, "up", "right", "left", "down" }
+    for _, direction in ipairs(order) do
+        local offset = DIRECTION_OFFSETS[direction]
+        local x, y = player.x + offset[1], player.y + offset[2]
+        if isWalkable(x, y) then
+            drakah = { x = x, y = y, angle = FACING_ANGLES[direction] + math.pi }
+            return
+        end
+    end
+end
+
+local function findDrakah()
+    spawnDrakah()
+    if Inventory.lightLevel <= FOUND_LIGHT_THRESHOLD then
+        endGame(FOUND_TOO_LATE_TEXT, Light.fadeOutDuration)
+        Light.extinguish()
+    else
+        endGame(WIN_TEXT, WIN_DELAY)
+    end
+end
+
+local function useItem(item)
+    if not item or not item.usable then
+        return
+    end
+    if item.id == "goat_horn" then
+        hornSound:stop()
+        hornSound:play()
+        if isInRect(Map.drakahRoom, player.x, player.y) then
+            findDrakah()
+        else
+            showMessage("Vous soufflez dans la corne...")
+        end
+    elseif item.id == "grease" then
+        if Inventory.lightLevel >= 100 then
+            showMessage("La torche brule deja au maximum")
+            return
+        end
+        setTorch(Logical.logical({ Inputs.USE, "graisse" }))
+        Inventory.removeItem(item)
+        showMessage("La flamme se ravive")
+    end
+end
+
 local function pickupClue()
     local clue = WorldClues.at(player.x, player.y)
     if not clue then
@@ -92,20 +212,31 @@ local function pickupClue()
     end
     if Inventory.addItem(clue) then
         WorldClues.remove(player.x, player.y)
-        showMessage("Indice trouve : " .. clue.name)
+        showMessage((clue.stackable and "Vous ramassez : " or "Indice trouve : ") .. clue.name)
     else
         showMessage("Inventaire plein")
     end
 end
 
+local function trapDeath()
+    endGame(TRAP_DEATH_TEXT, Light.fadeOutDuration)
+    slashSound:play()
+    screamTimer = SCREAM_DELAY
+    Light.extinguish()
+end
+
 ---@param direction string
 local function move(direction)
     player.angle = FACING_ANGLES[direction]
+    player.facing = direction
     local result = Logical.logical({ Inputs.MOVE, direction })
     if type(result) == "table" and result[1] then
         player.x, player.y = result[1], result[2]
         setTorch(result[3])
         pickupClue()
+        if isInRect(Map.trapRoom, player.x, player.y) then
+            trapDeath()
+        end
     end
 end
 
@@ -113,21 +244,36 @@ function love.load()
     love.graphics.setDefaultFilter("nearest", "nearest")
     love.window.setTitle("Grotte")
     love.window.setMode(GAME_WIDTH * WINDOW_SCALE, GAME_HEIGHT * WINDOW_SCALE, { resizable = true })
+    love.window.setFullscreen(true, "desktop")
     canvas = love.graphics.newCanvas(GAME_WIDTH, GAME_HEIGHT)
     math.randomseed(os.time())
 
     Map.load()
     playerImage = love.graphics.newImage("assets/player.png")
+    drakahImage = love.graphics.newImage("assets/drakah.png")
     for i = 1, 6 do
         diceImages[i] = love.graphics.newImage("assets/" .. i .. ".png")
     end
     rollingImage = love.graphics.newImage("assets/rolling_dice.png")
+    hornSound = love.audio.newSource("assets/horn.mp3", "static")
+    slashSound = love.audio.newSource("assets/slash.mp3", "static")
+    screamSound = love.audio.newSource("assets/scream.mp3", "static")
+    ambientSound = love.audio.newSource("assets/dripping_water.mp3", "stream")
+    ambientSound:setLooping(true)
+    ambientSound:setVolume(AMBIENT_VOLUME)
+    ambientSound:play()
     local rollWidth, rollHeight = rollingImage:getDimensions()
     for i = 0, math.floor(rollWidth / rollHeight) - 1 do
         rollingQuads[#rollingQuads + 1] = love.graphics.newQuad(i * rollHeight, 0, rollHeight, rollHeight, rollWidth, rollHeight)
     end
     Light.load()
-    WorldClues.load(Clues, Map.cluePositions)
+    local worldObjects = {}
+    for _, list in ipairs({ Clues, Items }) do
+        for _, object in ipairs(list) do
+            table.insert(worldObjects, object)
+        end
+    end
+    WorldClues.load(worldObjects, Map.cluePositions)
 
     Logical.init(player.x, player.y, Map.data)
     Inventory.load()
@@ -135,6 +281,15 @@ function love.load()
 end
 
 function love.update(dt)
+    if endDelay > 0 then
+        endDelay = endDelay - dt
+    end
+    if screamTimer > 0 then
+        screamTimer = screamTimer - dt
+        if screamTimer <= 0 then
+            screamSound:play()
+        end
+    end
     if rollTimer > 0 then
         rollTimer = rollTimer - dt
         rollFrameTimer = rollFrameTimer - dt
@@ -159,8 +314,25 @@ function love.keypressed(key)
         return
     end
 
+    if key == "f11" then
+        love.window.setFullscreen(not love.window.getFullscreen(), "desktop")
+        return
+    end
+
+    if introActive then
+        if key == "space" then
+            introActive = false
+        end
+        return
+    end
+
     if key == "i" or key == "tab" then
         Inventory.openCloseInventory("inv")
+        return
+    end
+
+    if key == "e" and Inventory.isOpen and not gameOver then
+        useItem(Inventory.getSelected())
         return
     end
 
@@ -208,6 +380,17 @@ local function updateCamera()
     mapY = cameraAxis(GAME_HEIGHT, mapHeight, (player.y - 0.5) * size, HUD_HEIGHT)
 end
 
+local function drawDrakah()
+    if not drakah then
+        return
+    end
+    local sx, sy = Map.tileToScreen(drakah.x, drakah.y, mapX, mapY)
+    local size = Map.tileSize
+    local width, height = drakahImage:getDimensions()
+    love.graphics.draw(drakahImage, sx + size / 2, sy + size / 2, drakah.angle,
+        size / width, size / height, width / 2, height / 2)
+end
+
 local function drawPlayer()
     local sx, sy = Map.tileToScreen(player.x, player.y, mapX, mapY)
     local size = Map.tileSize
@@ -245,6 +428,42 @@ local function drawHud()
     end
 end
 
+local function getDeathFont(size)
+    if not deathFonts[size] then
+        deathFonts[size] = love.graphics.newFont(size)
+    end
+    return deathFonts[size]
+end
+
+local function drawStoryText(text, scale, footer)
+    local windowWidth, windowHeight = love.graphics.getDimensions()
+    local textWidth = math.floor(math.min(windowWidth * 0.8, GAME_WIDTH * scale * 0.85))
+    local size = math.max(10, math.floor(6 * scale))
+    local font, lines
+    local footerLines = footer and 2 or 0
+    repeat
+        font = getDeathFont(size)
+        _, lines = font:getWrap(text, textWidth)
+        size = size - 1
+    until (#lines + footerLines) * font:getHeight() <= windowHeight * 0.85 or size < 10
+
+    local textHeight = (#lines + footerLines) * font:getHeight()
+    local textX = math.floor((windowWidth - textWidth) / 2)
+    local textY = math.floor((windowHeight - textHeight) / 2)
+    local previousFont = love.graphics.getFont()
+    love.graphics.setFont(font)
+    love.graphics.setColor(0, 0, 0, 1)
+    love.graphics.rectangle("fill", 0, 0, windowWidth, windowHeight)
+    love.graphics.setColor(0.85, 0.8, 0.7, 1)
+    love.graphics.printf(text, textX, textY, textWidth, "left")
+    if footer then
+        love.graphics.setColor(1, 0.85, 0.5, 1)
+        love.graphics.printf(footer, textX, textY + (#lines + 1) * font:getHeight(), textWidth, "center")
+    end
+    love.graphics.setColor(1, 1, 1, 1)
+    love.graphics.setFont(previousFont)
+end
+
 function love.draw()
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0, 1)
@@ -252,6 +471,7 @@ function love.draw()
     updateCamera()
     Map.draw(mapX, mapY)
     WorldClues.draw(mapX, mapY, Map.tileSize)
+    drawDrakah()
     drawPlayer()
 
     local px, py = Map.tileToScreen(player.x, player.y, mapX, mapY)
@@ -266,7 +486,7 @@ function love.draw()
         Inventory.draw()
     end
 
-    if gameOver and Light.isOut() then
+    if gameOver and Light.isOut() and not deathText then
         love.graphics.setColor(0, 0, 0, 0.8)
         love.graphics.rectangle("fill", 0, 0, GAME_WIDTH, GAME_HEIGHT)
         love.graphics.setColor(1, 1, 1, 1)
@@ -279,4 +499,10 @@ function love.draw()
 
     love.graphics.clear(0, 0, 0, 1)
     love.graphics.draw(canvas, offsetX, offsetY, 0, scale, scale)
+
+    if introActive then
+        drawStoryText(INTRO_TEXT, scale, "Appuyez sur Espace pour commencer")
+    elseif deathText and endDelay <= 0 then
+        drawStoryText(deathText, scale)
+    end
 end
