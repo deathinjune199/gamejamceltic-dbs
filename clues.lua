@@ -72,6 +72,21 @@ local Clues = {
             .. "elles ont néanmoins l'air assez anciennes.",
         image = "assets/pas_ours.png",
     },
+    {
+        id = "bloody_handprint",
+        type = ObjectsType.TRACE,
+        name = "Une empreinte de main ensanglantée",
+        description = "Une empreinte de main ensanglantée sur le mur, elle semble … incomplète ?",
+        image = "assets/main.png",
+    },
+    {
+        id = "goat_horn",
+        type = ObjectsType.OBJECT,
+        name = "Corne de chèvre",
+        description = "Une corne de chèvre traditionnelle de la tribu, son bruit inimitable garantit "
+            .. "que l'on ne tombe pas sur quelqu'un de mal intentionné.",
+        image = "assets/corne.png",
+    },
 }
 
 return Clues
