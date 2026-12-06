@@ -7,6 +7,8 @@ local TorchDisplay = require("torch_display")
 local Clues = require("clues")
 local WorldClues = require("world_clues")
 local Items = require("items")
+local Menu = require("menu")
+local state = "menu"
 
 local GAME_WIDTH = 320
 local GAME_HEIGHT = 180
@@ -241,6 +243,11 @@ local function move(direction)
 end
 
 function love.load()
+    Menu.load()
+    Menu.onPlay = function()
+        state = "game"
+    end
+
     love.graphics.setDefaultFilter("nearest", "nearest")
     love.window.setTitle("Grotte")
     love.window.setMode(GAME_WIDTH * WINDOW_SCALE, GAME_HEIGHT * WINDOW_SCALE, { resizable = true })
@@ -281,6 +288,11 @@ function love.load()
 end
 
 function love.update(dt)
+    if state == "menu" then
+        Menu.update(dt)
+        return
+    end
+
     if endDelay > 0 then
         endDelay = endDelay - dt
     end
@@ -309,6 +321,11 @@ function love.update(dt)
 end
 
 function love.keypressed(key)
+    if state == "menu" then
+        Menu.keypressed(key)
+        return
+    end
+
     if key == "escape" then
         love.event.quit()
         return
@@ -354,6 +371,11 @@ function love.keypressed(key)
 end
 
 function love.mousepressed(x, y, button)
+    if state == "menu" then
+        Menu.mousepressed(x, y, button)
+        return
+    end
+
     if button ~= 1 then
         return
     end
@@ -465,6 +487,11 @@ local function drawStoryText(text, scale, footer)
 end
 
 function love.draw()
+    if state == "menu" then
+        Menu.draw()
+        return
+    end
+
     love.graphics.setCanvas(canvas)
     love.graphics.clear(0, 0, 0, 1)
 
