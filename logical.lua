@@ -13,6 +13,10 @@ local map = {{}}
 local roll = 0
 ---@type integer
 local torch = 20
+---@type integer
+local TORCH_MAX = 20
+---@type integer
+local GREASE_AMOUNT = 4
 
 --- verif if the player can move
 ---@param x integer
@@ -67,7 +71,8 @@ function export.logical(input)
 
     elseif input[1] == Inputs.USE then
         if input[2] == "graisse" then
-            torch = torch + 15
+            torch = math.min(torch + GREASE_AMOUNT, TORCH_MAX)
+            return torch
         end
 
     elseif input[1] == Inputs.MOVE then

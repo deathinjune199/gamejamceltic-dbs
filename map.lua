@@ -4,6 +4,7 @@ local Map = {
     startY = 19,
     targetX = 12,
     targetY = 2,
+    drakahRoom = { 3, 2, 13, 3 },
     trapRoom = { 17, 2, 21, 4 },
     cluePositions = {
         marked_stone = { 13, 8 },
@@ -16,6 +17,7 @@ local Map = {
         claw_marks = { 19, 7 },
         bear_tracks = { 3, 17 },
         goat_horn = { 21, 18 },
+        grease = { { 20, 18 }, { 2, 16 }, { 17, 7 } },
     },
     data = {
         { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },

@@ -24,7 +24,10 @@ function WorldClues.load(clues, positions)
     for _, clue in ipairs(clues) do
         local pos = positions[clue.id]
         if pos then
-            table.insert(placed, { clue = clue, x = pos[1], y = pos[2] })
+            local list = type(pos[1]) == "table" and pos or { pos }
+            for _, p in ipairs(list) do
+                table.insert(placed, { clue = clue, x = p[1], y = p[2] })
+            end
             getImage(clue.image)
         end
     end

@@ -25,13 +25,14 @@ local FALLBACK_COLORS = {
 local Inventory = {
     ObjectsType = ObjectsType,
     items = {},
+    counts = {},
     isOpen = false,
     selected = nil,
     lightLevel = 100,
 
     x = 16,
     y = 16,
-    cols = 5,
+    cols = 6,
     rows = 2,
     slotSize = 24,
     slotGap = 2,
@@ -111,17 +112,32 @@ end
 ---@return boolean
 function Inventory.addItem(item)
     if Inventory.hasItem(item) then
+        if item.stackable then
+            Inventory.counts[item.id] = (Inventory.counts[item.id] or 1) + 1
+        end
         return true
     end
     if #Inventory.items >= Inventory.capacity() then
         return false
     end
     table.insert(Inventory.items, item)
+    Inventory.counts[item.id] = 1
     return true
 end
 
 ---@param item Object
+---@return integer
+function Inventory.count(item)
+    return Inventory.counts[item.id] or 0
+end
+
+---@param item Object
 function Inventory.removeItem(item)
+    if item.stackable and Inventory.count(item) > 1 then
+        Inventory.counts[item.id] = Inventory.counts[item.id] - 1
+        return
+    end
+    Inventory.counts[item.id] = nil
     for i, v in ipairs(Inventory.items) do
         if v == item then
             table.remove(Inventory.items, i)
@@ -219,6 +235,10 @@ function Inventory.draw()
         if item then
             local offset = (Inventory.slotSize - Inventory.itemSize) / 2
             drawItem(item, sx + offset, sy + offset)
+            local count = Inventory.count(item)
+            if count > 1 then
+                love.graphics.print(count, sx + Inventory.slotSize - 8, sy + Inventory.slotSize - 13)
+            end
         end
     end
 
