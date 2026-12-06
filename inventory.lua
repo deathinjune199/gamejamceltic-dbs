@@ -172,7 +172,8 @@ local function drawPanel(item)
     local padding = Inventory.panelPadding
     local textWidth = Inventory.panelWidth - padding * 2
     local _, lines = font:getWrap(item.description, textWidth)
-    local height = padding * 3 + font:getHeight() * (1 + #lines)
+    local extraLines = item.usable and 1 or 0
+    local height = padding * 3 + font:getHeight() * (1 + #lines + extraLines)
     local px = Inventory.x
     local py = Inventory.y + gridHeight() + Inventory.panelMargin
 
@@ -185,6 +186,16 @@ local function drawPanel(item)
     love.graphics.print(item.name, px + padding, py + padding)
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.printf(item.description, px + padding, py + padding * 2 + font:getHeight(), textWidth)
+    if item.usable then
+        love.graphics.setColor(1, 0.85, 0.5, 1)
+        love.graphics.print("E : utiliser", px + padding, py + padding * 2 + font:getHeight() * (1 + #lines))
+        love.graphics.setColor(1, 1, 1, 1)
+    end
+end
+
+---@return Object|nil
+function Inventory.getSelected()
+    return Inventory.selected and Inventory.items[Inventory.selected] or nil
 end
 
 function Inventory.draw()

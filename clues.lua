@@ -86,6 +86,7 @@ local Clues = {
         description = "Une corne de chèvre traditionnelle de la tribu, son bruit inimitable garantit "
             .. "que l'on ne tombe pas sur quelqu'un de mal intentionné.",
         image = "assets/corne.png",
+        usable = true,
     },
 }
 
